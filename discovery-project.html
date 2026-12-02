@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Discovery Project: Arduino Alarm Clock | Alex Miyazawa</title>
-  <meta name="description" content="Discovery Project: an Arduino Nano digital alarm clock." />
+  <meta name="description" content="Discovery Project: an Arduino digital alarm clock, built on a breadboard." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -34,27 +34,27 @@
         <p class="back"><a href="projects.html">← Projects</a></p>
         <div class="kicker" style="margin-top:22px;">Discovery Project · Fall 2026</div>
         <h1>Arduino digital alarm clock</h1>
-        <p class="muted" style="margin-top:12px; font-size:19px;">A digital clock with a settable alarm, built around an Arduino Nano. My first engineering project of my own.</p>
+        <p class="muted" style="margin-top:12px; font-size:19px;">A digital clock with a settable alarm, built around an Arduino. My first engineering project of my own.</p>
         <ul class="meta">
           <li><b>Role</b>Solo</li>
-          <li><b>Status</b>Building the hardware</li>
-          <li><b>Parts</b>Arduino Nano, DS1307 RTC, TM1637 display, 3 buttons, buzzer</li>
-          <li><b>Tools</b>Wokwi, Arduino IDE, GitHub</li>
+          <li><b>Status</b>Working on a breadboard · PCB next</li>
+          <li><b>Parts</b>Arduino Uno (breadboard), DS3231 RTC, TM1637 display, 3 buttons, buzzer, NPN transistor</li>
+          <li><b>Tools</b>Wokwi, Arduino IDE, KiCad, GitHub</li>
         </ul>
       </section>
 
       <section class="block article">
-        <figure class="wide screenshot" style="margin-top:0;">
-          <img src="images/discovery-hero.jpg" alt="Wokwi model of the alarm clock circuit" />
-          <figcaption>My Wokwi model of the circuit: a 4-digit display, a DS1307 real-time clock, three buttons, and a buzzer.</figcaption>
+        <figure class="wide" style="margin-top:0;">
+          <img src="images/clock-breadboard-complete.jpg" alt="The alarm clock wired on a breadboard and connected to an Arduino Uno, showing 14:58" />
+          <figcaption>The finished breadboard build: the TM1637 display, the DS3231 clock module with its coin cell, the buzzer, and the three buttons, all wired to an Arduino Uno.</figcaption>
         </figure>
 
         <h2 style="margin-top:20px;">Overview</h2>
         <p>
-          For my Discovery Project I built a digital alarm clock on an Arduino Nano. It's the first thing I've built
+          For my Discovery Project I built a digital alarm clock on an Arduino. It's the first thing I've built
           on my own as an EE student, and I started it with basically no experience. I wrote and tested the firmware in
-          the Wokwi simulator first, kept every version on GitHub, and now I'm putting the real circuit together on a
-          breadboard. After that I want to design a PCB for it.
+          the Wokwi simulator first, kept every version on GitHub, and then built the real circuit on a breadboard,
+          where it now works. Next I want to design a PCB for it.
         </p>
 
         <h2>The Problem</h2>
@@ -75,8 +75,16 @@
         <p>
           I didn't want to buy parts before I knew the design worked, so I started in Wokwi, an online electronics
           simulator. The circuit has four main parts. A DS1307 real-time clock module keeps the time. A TM1637 4-digit
-          display shows it. Three buttons (Mode, Up, and Down) let you set things. A buzzer is the alarm. I modeled it on an Arduino Uno, which has the same ATmega328P chip as the Nano I'm using for the real build.
+          display shows it. Three buttons (Mode, Up, and Down) let you set things. A buzzer is the alarm. I modeled it on an Arduino Uno.
         </p>
+        <p>
+          Wokwi doesn't have the DS3231 clock module I used for the real build, so I simulated with a DS1307 instead.
+          Both work with the same code library, so switching to the real part later took one line.
+        </p>
+        <figure class="screenshot">
+          <img src="images/discovery-hero.jpg" alt="Wokwi model of the alarm clock circuit" />
+          <figcaption>My Wokwi model of the circuit: a 4-digit display, a DS1307 real-time clock, three buttons, and a buzzer.</figcaption>
+        </figure>
 
         <h3>Writing the firmware as a state machine</h3>
         <p>
@@ -104,29 +112,45 @@
           at a time, rerunning the simulation, and watching what the clock actually did versus what I expected. It
           was slow, but my code got noticeably cleaner because of it.
         </p>
+        <p>
+          A few of the bugs I ran into: times before 10:00 lost their leading zero, so between midnight and 1 AM the
+          hour disappeared completely. Turning the minutes down from 0 jumped to 35 instead of 59, because of how C++
+          handles negative numbers with the % operator. And pressing Mode to silence the alarm also switched the clock
+          into a setting mode, so I changed it so that press only silences the alarm.
+        </p>
 
         <h3>Moving to real hardware</h3>
         <p>
-          Once the simulated version worked, I bought the actual parts and started wiring them onto a breadboard.
-          This is where the soldering and multimeter practice from Solar Racing comes in.
+          Once the simulated version worked, I bought the actual parts and built the circuit on a breadboard one
+          section at a time, testing after each one: power first, then the display, the clock module, the buttons, and
+          the buzzer. The very first test was just getting the display to show a number.
         </p>
-        <!-- Add a breadboard photo here once you have one:
-        <figure class="wide">
-          <img src="images/breadboard.jpg" alt="Alarm clock wired on a breadboard" />
-          <figcaption>The clock wired up on a breadboard</figcaption>
+        <figure>
+          <img src="images/clock-first-display-test.jpg" alt="The TM1637 display on a breadboard showing 12:34, wired to an Arduino Uno" />
+          <figcaption>First test on real hardware: only the display wired up, showing a hardcoded 12:34.</figcaption>
         </figure>
-        -->
+        <p>
+          Most of the code carried over from Wokwi with one change, swapping the DS1307 for the DS3231. The real
+          hardware still had its own problems. Partway through, the clock froze on one time and stopped advancing. The
+          code was fine: one of the jumper wires to the clock module's SDA pin had come loose while I was reconnecting
+          the USB cable. I added a check at startup that reports whether the clock module is detected, so a loose wire
+          shows up right away instead of looking like a code bug.
+        </p>
+        <p>
+          I also drove the buzzer through a transistor instead of straight from an Arduino pin, because the buzzer
+          draws more current than a pin should supply.
+        </p>
 
         <h2>The Outcome</h2>
         <p>
-          The firmware is done and works in simulation. The clock keeps time, the set modes work, and the alarm goes
-          off and can be dismissed. The breadboard build is in progress.
-          <!-- UPDATE before the Showcase: describe the working hardware and how you tested it. -->
+          The clock works on a breadboard. It keeps time from the DS3231, the colon blinks once a second, all three
+          buttons set the time and the alarm, and the buzzer goes off at the alarm time and stops when I press Mode.
         </p>
         <p>
-          Next I'll draw a proper schematic, design a PCB, and order my own board. The end goal is a finished clock that I actually use every day.
+          The breadboard also showed me why a real board matters: jumper wires come loose, and a soldered PCB won't.
+          Next I'll finish the schematic in KiCad, which I've started, design a PCB around an Arduino Nano, and order
+          my own board. The end goal is a finished clock that I actually use every day.
         </p>
-        <!-- Add a photo or video of the finished clock here before the Showcase. -->
 
         <h2>What I Learned</h2>
         <p>
